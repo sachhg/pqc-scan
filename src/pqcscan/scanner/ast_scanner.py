@@ -90,7 +90,7 @@ class AstScanner(BaseScanner):
             self._unavailable.add(grammar_name)
             pip_name = grammar_name.replace("_", "-")
             self.load_errors.append(
-                f"tree-sitter grammar '{grammar_name}' failed to load — files for "
+                f"tree-sitter grammar '{grammar_name}' failed to load. Files for "
                 f"this language were skipped (try: pip install {pip_name})"
             )
             return None

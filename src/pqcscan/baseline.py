@@ -141,8 +141,8 @@ class Baseline:
             raise BaselineError(f"Baseline file {p} is not valid JSON: {exc}") from exc
         if not isinstance(data, dict) or not isinstance(data.get("entries"), dict):
             raise BaselineError(
-                f"Baseline file {p} is missing an 'entries' object — "
-                "regenerate it with 'pqc-scan baseline'."
+                f"Baseline file {p} is missing an 'entries' object. "
+                "Regenerate it with 'pqc-scan baseline'."
             )
         baseline = cls(
             base_dir=str(p.parent.resolve()),

@@ -28,14 +28,15 @@ pqc-scan scan .
 cryptographically relevant quantum computer, regardless of key size.
        Migrate to: ML-KEM-768 (CRYSTALS-Kyber) for encryption / key 
 establishment, or ML-DSA-65 (C…  ·  FIPS 203 (ML-KEM) / FIPS 204 (ML-DSA)
-       liboqs-python (requires the compiled liboqs C library — not a pure pip 
-install: `pip install liboqs…
+       liboqs-python (requires the compiled liboqs C library, not a pure pip 
+install: `pip install liboqs`…
        see: https://csrc.nist.gov/pubs/fips/203/final
 
 
 ────────────────────────────────────────────────────────────────────────────────
   Critical: 1  High: 0  Medium: 0  Low: 0   |  Total findings: 1
-  Files scanned: 1  |  Time: 0.01s
+  Files scanned: 1  |  Time: 0.00s
+
 ```
 
 Shor's algorithm breaks RSA, elliptic-curve crypto and finite-field DH/DSA at any
@@ -392,19 +393,22 @@ pqc-scan scan . -o markdown -f pqc-scan.md
 ```
 
 ```markdown
-## 🔐 pqc-scan — Post-Quantum Cryptography scan
+## 🔐 pqc-scan: Post-Quantum Cryptography scan
 
 | Critical | High | Medium | Low | Total |
 | ---: | ---: | ---: | ---: | ---: |
 | 2 | 2 | 0 | 0 | **4** |
 
-_1 file(s) scanned · 0.01s_
+_1 file(s) scanned · 0.00s_
 
 ### Findings
 
 | Severity | Rule | Name | Location | Algorithm |
 | --- | --- | --- | --- | --- |
 | 🔴 critical | `PQC001` | RSA Key Generation | `app/keys.py:10` | RSA-2048 |
+| 🔴 critical | `PQC001` | RSA Key Generation | `app/keys.py:19` | RSA-4096 |
+| 🟠 high | `PQC002` | RSA Encryption / Padding | `app/keys.py:26` | RSA-OAEP |
+| 🟠 high | `PQC002` | RSA Encryption / Padding | `app/keys.py:38` | RSA-PKCS1v15 |
 ```
 
 Table rows and detail blocks have separate caps (100 and 20 by default) so the
@@ -503,7 +507,8 @@ pqc-scan reads `.pqcscan.yml`. It finds the file by walking up from the scanned
 path, or you can pass `--config`. `pqc-scan init` writes a starter. All the keys:
 
 ```yaml
-# .pqcscan.yml — configuration for pqc-scan
+# .pqcscan.yml: configuration for pqc-scan
+# Docs: https://github.com/sachhg/pqc-scan
 
 exclude:
   - "**/tests/**"
@@ -522,7 +527,7 @@ languages:
   - rust
 
 scan_configs: true        # Scan YAML/JSON/TOML/.conf config files
-scan_dependencies: true   # Scan dependency manifests (requirements.txt, Cargo.toml, ...)
+scan_dependencies: true   # Scan dependency manifests (requirements.txt, package.json, ...)
 scan_certificates: true   # Scan PEM/OpenSSH keys and X.509 certificates (PQC015/PQC016)
 
 # Honor inline "pqc-scan: ignore" directives (set false for an audit run).
@@ -536,7 +541,7 @@ rules:
   disable: []             # e.g. [PQC010] to silence a specific rule
 
 output:
-  default_format: console # console | sarif | cbom | json | markdown
+  default_format: console
   cbom_path: cbom.json
 ```
 

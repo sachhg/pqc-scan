@@ -124,7 +124,7 @@ def _detail_block(finding: Finding, result: ScanResult) -> list[str]:
     # The summary is raw HTML, so its interpolated values must be escaped.
     lines = [
         "<details>",
-        f"<summary><code>{html.escape(finding.rule_id)}</code> · {html.escape(title)} — "
+        f"<summary><code>{html.escape(finding.rule_id)}</code> · {html.escape(title)}: "
         f"<code>{html.escape(location)}</code></summary>",
         "",
     ]
@@ -150,7 +150,7 @@ def _detail_block(finding: Finding, result: ScanResult) -> list[str]:
 def to_markdown(
     result: ScanResult,
     *,
-    title: str = "pqc-scan — Post-Quantum Cryptography scan",
+    title: str = "pqc-scan: Post-Quantum Cryptography scan",
     table_limit: int = DEFAULT_TABLE_LIMIT,
     detail_limit: int = DEFAULT_DETAIL_LIMIT,
     footer: Optional[str] = None,

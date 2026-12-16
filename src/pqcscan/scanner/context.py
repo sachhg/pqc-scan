@@ -38,7 +38,7 @@ LIBRARY_PATH_SEGMENTS = {
 LIBRARY_PATH_HINT = (
     "This file looks like library implementation code (path segment '{segment}'). "
     "If you consume this library rather than maintain it, you do not need to change "
-    "this call — migrate your own usage of the library instead."
+    "this call. Migrate your own usage of the library instead."
 )
 
 # Enclosing function names that look like a deliberate key-construction wrapper
@@ -51,7 +51,7 @@ _WRAPPER_NAME_RE = re.compile(
 
 WRAPPER_FUNCTION_HINT = (
     "This call sits inside '{function}()', which looks like a key-construction "
-    "wrapper. Migrating the wrapper migrates every caller at once — start here, "
+    "wrapper. Migrating the wrapper migrates every caller at once. Start here, "
     "then verify the wrapper's callers do not persist or exchange the old key type."
 )
 

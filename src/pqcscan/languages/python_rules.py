@@ -552,7 +552,7 @@ class _PythonAnalyzer:
             "severity": SEVERITY_LOW,
             "description": RULES[rule_id].description
             + " usedforsecurity=False is declared, so this appears to be a "
-            "non-security use (cache key / checksum) — informational.",
+            "non-security use (cache key / checksum) and is informational.",
         }
 
     @staticmethod

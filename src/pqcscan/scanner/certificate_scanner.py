@@ -592,7 +592,7 @@ class _Emitter:
             description=(
                 f"X.509 {kind} with a {info.algorithm} public key{suffix}. The key and "
                 "its signature are broken by Shor's algorithm, and every relying party "
-                "must accept the replacement algorithm before you can reissue — start "
+                "must accept the replacement algorithm before you can reissue. Start "
                 "the inventory now."
             ),
             migration=get_suggestion("certificate"),
@@ -614,7 +614,7 @@ class _Emitter:
             description=(
                 f"Certificate signed with {signature}. {algorithm} is classically "
                 "broken (practical chosen-prefix collisions), so this signature is "
-                "forgeable today — no quantum computer required. Reissue the "
+                "forgeable today, no quantum computer required. Reissue the "
                 "certificate with at least SHA-256 immediately."
             ),
         )

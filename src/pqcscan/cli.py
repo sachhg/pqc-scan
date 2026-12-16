@@ -370,7 +370,7 @@ def baseline(
 
 
 _DEFAULT_CONFIG_TEMPLATE = """\
-# .pqcscan.yml — configuration for pqc-scan
+# .pqcscan.yml: configuration for pqc-scan
 # Docs: https://github.com/sachhg/pqc-scan
 
 exclude:

@@ -17,7 +17,7 @@ from pqcscan.scanner.base import MigrationSuggestion
 
 # Reusable install hint that captures the liboqs caveat once.
 _LIBOQS_INSTALL = (
-    "liboqs-python (requires the compiled liboqs C library — not a pure pip "
+    "liboqs-python (requires the compiled liboqs C library, not a pure pip "
     "install: `pip install liboqs` builds it via CMake, or install the distro "
     "package / build from https://github.com/open-quantum-safe/liboqs)"
 )
@@ -247,7 +247,7 @@ _MD5 = MigrationSuggestion(
 _JWT = MigrationSuggestion(
     recommended_algorithm="HS256 (symmetric) for internal services; await ML-DSA "
     "JOSE registration for external-facing tokens",
-    recommended_library="PyJWT / jose (existing) — no PQC JOSE algorithm is standardized yet",
+    recommended_library="PyJWT / jose (existing): no PQC JOSE algorithm is standardized yet",
     migration_description=(
         "RS256 / ES256 / PS256 sign JWTs with quantum-vulnerable RSA or ECDSA keys. "
         "ML-DSA JWT algorithms are not yet standardized in JOSE. For internal services, "
@@ -259,7 +259,7 @@ _JWT = MigrationSuggestion(
         "# Before (quantum-vulnerable):\n"
         "import jwt\n"
         "token = jwt.encode(payload, private_key, algorithm='RS256')\n\n"
-        "# After (internal services — symmetric, quantum-resistant):\n"
+        "# After (internal services, symmetric and quantum-resistant):\n"
         "import jwt, secrets\n"
         "key = secrets.token_bytes(32)  # 256-bit shared secret\n"
         "token = jwt.encode(payload, key, algorithm='HS256')"
@@ -315,7 +315,7 @@ _DEPENDENCY = MigrationSuggestion(
     recommended_library=_LIBOQS_INSTALL,
     migration_description=(
         "This dependency's primary purpose is quantum-vulnerable cryptography. It does not "
-        "necessarily mean vulnerable code paths are exercised — verify how the library is "
+        "necessarily mean vulnerable code paths are exercised. Verify how the library is "
         "used and plan migration of any RSA/ECC/DH operations to ML-KEM / ML-DSA."
     ),
     code_example=(
@@ -364,7 +364,7 @@ _CERTIFICATE = MigrationSuggestion(
         "issuers, expiry dates and key algorithms, shorten certificate lifetimes so the "
         "fleet can turn over quickly, and track your CA's timeline for ML-DSA and "
         "composite certificates (IETF LAMPS). Certificates signed with SHA-1 or MD5 are "
-        "separately and immediately broken — replace those first."
+        "separately and immediately broken. Replace those first."
     ),
     code_example=(
         "# Inspect what you actually have:\n"

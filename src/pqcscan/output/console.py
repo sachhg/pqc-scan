@@ -215,7 +215,7 @@ class ConsoleReporter:
         console.print()
         console.print(
             Text(f"  Suppressed ({len(result.suppressed)})", style="bold dim")
-            + Text("  — waived by an inline pqc-scan: ignore directive", style="dim")
+            + Text("  (waived by an inline pqc-scan: ignore directive)", style="dim")
         )
         console.print()
         for f in result.suppressed:

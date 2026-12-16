@@ -23,6 +23,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Ed448 key classes. A call with no import behind it is no longer flagged. RSA
   keygen with a positional key size now reports `RSA-2048` instead of `RSA-?`.
 
+### Changed
+
+- No more em dashes in anything the tool prints. Console and Markdown headings,
+  the `--show-suppressed` header, finding descriptions, context hints, migration
+  text, dependency descriptions and the `init` template now use plain
+  punctuation. Same fields, severities and exit codes, so nothing that parses the
+  output needs to change. The README samples were regenerated to match.
+
 ## [0.2.1] - 2026-09-11
 
 Four bugs found by deliberately trying to break 0.2.0. All of them were reachable
