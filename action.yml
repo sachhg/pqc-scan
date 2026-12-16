@@ -8,7 +8,7 @@
 #   - uses: actions/checkout@v4
 #     with:
 #       fetch-depth: 0        # only needed for changed-only
-#   - uses: ./            # or sachhg/pqc-scan@v0.2.1
+#   - uses: ./            # or sachhg/pqc-scan@v0.2.2
 #     with:
 #       path: .
 #       severity: medium

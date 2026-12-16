@@ -6,6 +6,6 @@ request, and points each finding at its NIST-standardized post-quantum
 replacement (ML-KEM, ML-DSA, SLH-DSA).
 """
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 __all__ = ["__version__"]

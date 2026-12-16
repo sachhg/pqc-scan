@@ -4,18 +4,22 @@ All notable changes to `pqc-scan` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.2] - 2026-12-16
+
+Mostly here so the PyPI package stops pointing at a repo that doesn't exist. The
+0.1.0 upload's project links were dead, and this is the first release published
+from the right URLs. It also carries a detection fix and some output cleanup.
 
 ### Fixed
 
 - Project links pointed at `github.com/pqc-scan/pqc-scan`, which doesn't exist.
   The package metadata, SARIF `informationUri`, rule `helpUri`, the `init` config
   template and the docs now point at `github.com/sachhg/pqc-scan`, and the Action
-  example pins `sachhg/pqc-scan@v0.2.1`.
+  example pins `sachhg/pqc-scan@v0.2.2`.
 - **Python key generation was matched on the receiver's name, not on where it
-  was imported from** (#2). `from cryptography.hazmat.primitives.asymmetric.rsa
-  import generate_private_key` followed by a bare `generate_private_key(...)`
-  wasn't flagged at all, while any local object called `rsa` with a
+  was imported from** ([#2](https://github.com/sachhg/pqc-scan/issues/2)).
+  `from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key`
+  followed by a bare `generate_private_key(...)` wasn't flagged at all, while any local object called `rsa` with a
   `generate_private_key` method was reported as RSA key generation. Calls are now
   resolved through the file's imports (aliases, `import a.b.c` and star imports
   included) and only pyca/cryptography's own functions match. The same fix
@@ -30,6 +34,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   text, dependency descriptions and the `init` template now use plain
   punctuation. Same fields, severities and exit codes, so nothing that parses the
   output needs to change. The README samples were regenerated to match.
+- The README leads with `pip install pqc-scan`. Installing from a clone is still
+  documented as the second option.
 
 ## [0.2.1] - 2026-09-11
 

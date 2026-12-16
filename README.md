@@ -48,7 +48,18 @@ NIST published the replacements in August 2024:
 
 ## Install
 
-You need Python 3.10 or newer. Install from a clone:
+You need Python 3.10 or newer. Install from PyPI:
+
+```bash
+pip install pqc-scan
+```
+
+```bash
+pqc-scan --version
+# pqc-scan 0.2.2
+```
+
+Or install from a clone, if you want to run unreleased code:
 
 ```bash
 git clone https://github.com/sachhg/pqc-scan.git
@@ -56,12 +67,7 @@ cd pqc-scan
 pip install -e .
 ```
 
-```bash
-pqc-scan --version
-# pqc-scan 0.2.1
-```
-
-For development:
+For development (from the clone):
 
 ```bash
 pip install -e ".[dev]"
@@ -454,7 +460,7 @@ jobs:
           fetch-depth: 0                  # only needed for changed-only
 
       - name: Run pqc-scan
-        uses: sachhg/pqc-scan@v0.2.1
+        uses: sachhg/pqc-scan@v0.2.2
         with:
           path: .
           severity: medium                # report from medium up...
@@ -496,7 +502,7 @@ so annotations still show up on a red build.
 To skip the Action and call the CLI yourself:
 
 ```yaml
-      - run: pip install -e . && pqc-scan scan . -o sarif -f pqc-scan.sarif -s high
+      - run: pip install pqc-scan && pqc-scan scan . -o sarif -f pqc-scan.sarif -s high
 ```
 
 Add `--changed-only` in PR jobs to scan just the diff.
@@ -604,7 +610,7 @@ The hash and symmetric replacements (SHA-256, AES-256-GCM) are already in
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). The current release is 0.2.1.
+See [CHANGELOG.md](CHANGELOG.md). The current release is 0.2.2.
 
 ## License
 
