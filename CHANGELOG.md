@@ -12,6 +12,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The package metadata, SARIF `informationUri`, rule `helpUri`, the `init` config
   template and the docs now point at `github.com/sachhg/pqc-scan`, and the Action
   example pins `sachhg/pqc-scan@v0.2.1`.
+- **Python key generation was matched on the receiver's name, not on where it
+  was imported from** (#2). `from cryptography.hazmat.primitives.asymmetric.rsa
+  import generate_private_key` followed by a bare `generate_private_key(...)`
+  wasn't flagged at all, while any local object called `rsa` with a
+  `generate_private_key` method was reported as RSA key generation. Calls are now
+  resolved through the file's imports (aliases, `import a.b.c` and star imports
+  included) and only pyca/cryptography's own functions match. The same fix
+  covers `ec`, `dsa` and `dh`, and `.generate()` on the X25519, X448, Ed25519 and
+  Ed448 key classes. A call with no import behind it is no longer flagged. RSA
+  keygen with a positional key size now reports `RSA-2048` instead of `RSA-?`.
 
 ## [0.2.1] - 2026-09-11
 

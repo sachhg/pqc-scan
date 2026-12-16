@@ -266,3 +266,106 @@ def test_comment_and_docstring_not_flagged():
         "rsa_key_path = '/etc/keys/rsa.pem'\n"
     )
     assert findings == []
+
+
+# --------------------------------------------------------------------------- #
+# Key generation resolved by import origin (issue #2)
+# --------------------------------------------------------------------------- #
+
+
+def test_directly_imported_generate_private_key_flagged():
+    """Regression #2: a bare call to an imported generate_private_key is RSA keygen."""
+    findings = _analyze(
+        "from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key\n"
+        "key = generate_private_key(public_exponent=65537, key_size=2048)\n"
+    )
+    assert [(f.rule_id, f.algorithm) for f in findings] == [("PQC001", "RSA-2048")]
+
+
+def test_directly_imported_keygen_alias_and_star_import_flagged():
+    aliased = _analyze(
+        "from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key as gen\n"
+        "key = gen(65537, 4096)\n"
+    )
+    assert [(f.rule_id, f.algorithm) for f in aliased] == [("PQC001", "RSA-4096")]
+    star = _analyze(
+        "from cryptography.hazmat.primitives.asymmetric.rsa import *\n"
+        "key = generate_private_key(public_exponent=65537, key_size=2048)\n"
+    )
+    assert _rule_ids(star) == {"PQC001"}
+
+
+def test_local_rsa_object_not_flagged():
+    """Regression #2: a local `rsa` with no cryptography import is not RSA keygen."""
+    findings = _analyze(
+        "class rsa:\n"
+        "    @staticmethod\n"
+        "    def generate_private_key(**kw):\n"
+        "        return object()\n"
+        "\n"
+        "key = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n"
+    )
+    assert findings == []
+    assert _analyze("rsa = KeyFactory()\nkey = rsa.generate_private_key(key_size=2048)\n") == []
+
+
+def test_local_function_named_generate_private_key_not_flagged():
+    findings = _analyze(
+        "def generate_private_key(**kw):\n"
+        "    return object()\n"
+        "\n"
+        "key = generate_private_key(key_size=2048)\n"
+    )
+    assert findings == []
+
+
+def test_ec_dsa_dh_keygen_resolved_by_origin():
+    """The ec/dsa/dh equivalents resolve the same way: direct imports flagged,
+    look-alike local objects not."""
+    direct = {
+        "from cryptography.hazmat.primitives.asymmetric.ec import generate_private_key, SECP384R1\n"
+        "k = generate_private_key(SECP384R1())\n": ("PQC004", "ECDSA-P-384"),
+        "from cryptography.hazmat.primitives.asymmetric.dsa import generate_private_key\n"
+        "k = generate_private_key(key_size=2048)\n": ("PQC008", "DSA"),
+        "from cryptography.hazmat.primitives.asymmetric.dsa import generate_parameters\n"
+        "p = generate_parameters(key_size=2048)\n": ("PQC008", "DSA"),
+        "from cryptography.hazmat.primitives.asymmetric.dh import generate_parameters\n"
+        "p = generate_parameters(generator=2, key_size=2048)\n": ("PQC007", "DH"),
+    }
+    for source, expected in direct.items():
+        assert [(f.rule_id, f.algorithm) for f in _analyze(source)] == [expected], source
+
+    lookalikes = [
+        "ec = Curves()\nk = ec.generate_private_key(ec.SECP384R1())\n",
+        "dsa = Signer()\nk = dsa.generate_private_key(key_size=2048)\n",
+        "dsa = Signer()\np = dsa.generate_parameters(key_size=2048)\n",
+        "dh = Exchange()\np = dh.generate_parameters(generator=2, key_size=2048)\n",
+    ]
+    for source in lookalikes:
+        assert _analyze(source) == [], source
+
+
+def test_x25519_ed25519_resolved_by_origin():
+    aliased = _analyze(
+        "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as K\n"
+        "k = K.generate()\n"
+    )
+    assert [(f.rule_id, f.algorithm) for f in aliased] == [("PQC006", "Ed25519")]
+    via_module = _analyze(
+        "from cryptography.hazmat.primitives.asymmetric import x25519\n"
+        "k = x25519.X25519PrivateKey.generate()\n"
+    )
+    assert [(f.rule_id, f.algorithm) for f in via_module] == [("PQC005", "X25519")]
+    local = _analyze("class Ed25519PrivateKey:\n    pass\n\nk = Ed25519PrivateKey.generate()\n")
+    assert local == []
+
+
+def test_other_rsa_libraries_unaffected_by_origin_resolution():
+    """pycryptodome keygen is matched on its own and must keep firing."""
+    assert "PQC001" in _rule_ids(_analyze("from Crypto.PublicKey import RSA\nk = RSA.generate(2048)\n"))
+    assert "PQC001" in _rule_ids(
+        _analyze("from Cryptodome.PublicKey import RSA\nk = RSA.generate(2048)\n")
+    )
+    assert "PQC004" in _rule_ids(
+        _analyze("from Crypto.PublicKey import ECC\nk = ECC.generate(curve='P-256')\n")
+    )

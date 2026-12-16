@@ -88,6 +88,28 @@ ALG_NAME_KEYS = {"algorithm", "algorithms", "alg", "jwt_algorithm", "jws_alg"}
 CURVE_NAME_KEYS = {"curve", "ec_curve", "named_curve"}
 KEYTYPE_NAME_KEYS = {"key_type", "keytype", "key_algorithm", "kty"}
 
+# pyca/cryptography key-generation APIs, keyed by fully-qualified path. These
+# are matched on the *resolved* import origin (see ``_resolve``), never on the
+# receiver's spelling: a local object that happens to be called ``rsa`` is not
+# the cryptography module, and ``from ...rsa import generate_private_key`` has
+# no receiver at all.
+_ASYM = "cryptography.hazmat.primitives.asymmetric"
+_CRYPTOGRAPHY_KEYGEN = {
+    f"{_ASYM}.rsa.generate_private_key": ("PQC001", "RSA"),
+    f"{_ASYM}.ec.generate_private_key": ("PQC004", "ECDSA"),
+    f"{_ASYM}.dsa.generate_private_key": ("PQC008", "DSA"),
+    f"{_ASYM}.dsa.generate_parameters": ("PQC008", "DSA"),
+    f"{_ASYM}.dh.generate_parameters": ("PQC007", "DH"),
+    f"{_ASYM}.x25519.X25519PrivateKey.generate": ("PQC005", "X25519"),
+    f"{_ASYM}.x25519.X25519PublicKey.generate": ("PQC005", "X25519"),
+    f"{_ASYM}.x448.X448PrivateKey.generate": ("PQC005", "X448"),
+    f"{_ASYM}.x448.X448PublicKey.generate": ("PQC005", "X448"),
+    f"{_ASYM}.ed25519.Ed25519PrivateKey.generate": ("PQC006", "Ed25519"),
+    f"{_ASYM}.ed25519.Ed25519PublicKey.generate": ("PQC006", "Ed25519"),
+    f"{_ASYM}.ed448.Ed448PrivateKey.generate": ("PQC006", "Ed448"),
+    f"{_ASYM}.ed448.Ed448PublicKey.generate": ("PQC006", "Ed448"),
+}
+
 # Rules describing key material; only these get the wrapper-function hint.
 _KEY_RULES = {"PQC001", "PQC004", "PQC005", "PQC006", "PQC007", "PQC008"}
 
@@ -100,6 +122,12 @@ class _PythonAnalyzer:
         self._seen: set[tuple] = set()
         # local name -> dotted origin (best effort)
         self.imports: dict[str, str] = {}
+        # local name -> the fully-qualified object it is bound to. Unlike
+        # `imports`, `import a.b.c` binds `a` (not `a.b.c`), so a dotted access
+        # can be resolved by joining the binding with the remaining parts.
+        self.bindings: dict[str, str] = {}
+        # modules brought in by `from x import *`
+        self.wildcards: list[str] = []
         # simple module-level string constants: name -> literal value
         self.str_constants: dict[str, str] = {}
 
@@ -156,6 +184,7 @@ class _PythonAnalyzer:
                     ):
                         local = h.text(name_node)
                         self.imports[local] = f"{module}.{local}" if module else local
+                        self.bindings[local] = self.imports[local]
                     elif name_node.type == "aliased_import":
                         orig = h.field(name_node, "name")
                         alias = h.field(name_node, "alias")
@@ -163,16 +192,22 @@ class _PythonAnalyzer:
                             self.imports[h.text(alias)] = (
                                 f"{module}.{h.text(orig)}" if module else h.text(orig)
                             )
+                            self.bindings[h.text(alias)] = self.imports[h.text(alias)]
+                    elif name_node.type == "wildcard_import" and module:
+                        self.wildcards.append(module)
             elif node.type == "import_statement":
                 for child in node.children:
                     if child.type == "dotted_name":
                         full = h.text(child)
-                        self.imports[full.split(".")[0]] = full
+                        top = full.split(".")[0]
+                        self.imports[top] = full
+                        self.bindings[top] = top
                     elif child.type == "aliased_import":
                         orig = h.field(child, "name")
                         alias = h.field(child, "alias")
                         if orig is not None and alias is not None:
                             self.imports[h.text(alias)] = h.text(orig)
+                            self.bindings[h.text(alias)] = h.text(orig)
             elif node.type == "assignment":
                 # Track plain `name = "literal"` constants so an algorithm
                 # passed through a variable (algo = "RS256"; jwt.encode(...,
@@ -188,6 +223,30 @@ class _PythonAnalyzer:
         if not name:
             return ""
         return self.imports.get(name, name)
+
+    def _resolve(self, parts: list[str]) -> Optional[str]:
+        """Fully-qualified path of a dotted access, or None if unresolvable.
+
+        ``rsa.generate_private_key`` after ``from ...asymmetric import rsa``
+        resolves to ``...asymmetric.rsa.generate_private_key``; a name with no
+        import behind it resolves to nothing. A star import only resolves names
+        that are known cryptography APIs, since anything else could be local.
+        """
+        if not parts:
+            return None
+        base = self.bindings.get(parts[0])
+        if base is None:
+            for module in self.wildcards:
+                candidate = f"{module}.{parts[0]}"
+                if any(
+                    api == candidate or api.startswith(candidate + ".")
+                    for api in _CRYPTOGRAPHY_KEYGEN
+                ):
+                    base = candidate
+                    break
+        if base is None:
+            return None
+        return ".".join([base, *parts[1:]])
 
     # ----- main traversal ------------------------------------------------ #
 
@@ -222,19 +281,13 @@ class _PythonAnalyzer:
         kwargs = h.keyword_args(args)
         positionals = h.positional_args(args)
 
-        # --- cryptography / pycryptodome / paramiko key generation -------- #
-        if method == "generate_private_key":
-            if obj_names & {"rsa"}:
-                self._add("PQC001", call, f"RSA-{self._int_kwarg(kwargs, 'key_size') or '?'}")
-                return
-            if obj_names & {"ec"}:
-                curve = self._curve_from_args(positionals, kwargs)
-                self._add("PQC004", call, f"ECDSA-{curve}" if curve else "ECDSA")
-                return
-            if obj_names & {"dsa"}:
-                self._add("PQC008", call, "DSA")
-                return
+        # --- cryptography key generation, by resolved import origin ------ #
+        resolved = self._resolve(parts)
+        if resolved in _CRYPTOGRAPHY_KEYGEN:
+            self._cryptography_keygen(call, resolved, kwargs, positionals)
+            return
 
+        # --- pycryptodome / paramiko key generation ----------------------- #
         if method == "generate":
             # pycryptodome: RSA.generate(2048) / ECC.generate(curve='P-256') / DSA.generate
             if obj_names & {"RSA"}:
@@ -247,19 +300,6 @@ class _PythonAnalyzer:
                 return
             if obj_names & {"DSA"}:
                 self._add("PQC008", call, "DSA")
-                return
-            # cryptography X25519/X448/Ed25519/Ed448 private keys
-            if obj_tail in ("X25519PrivateKey", "X25519PublicKey"):
-                self._add("PQC005", call, "X25519")
-                return
-            if obj_tail in ("X448PrivateKey", "X448PublicKey"):
-                self._add("PQC005", call, "X448")
-                return
-            if obj_tail in ("Ed25519PrivateKey", "Ed25519PublicKey"):
-                self._add("PQC006", call, "Ed25519")
-                return
-            if obj_tail in ("Ed448PrivateKey", "Ed448PublicKey"):
-                self._add("PQC006", call, "Ed448")
                 return
             # paramiko key classes
             if obj_tail == "RSAKey":
@@ -373,13 +413,7 @@ class _PythonAnalyzer:
             self._add("PQC013", call, "DES")
             return
 
-        # --- Diffie-Hellman / DSA domain parameters ----------------------- #
-        if method == "generate_parameters" and obj_names & {"dh"}:
-            self._add("PQC007", call, "DH")
-            return
-        if method == "generate_parameters" and obj_names & {"dsa"}:
-            self._add("PQC008", call, "DSA", category=CATEGORY_KEY_GENERATION)
-            return
+        # --- Diffie-Hellman (Node-style) ---------------------------------- #
         if method == "createDiffieHellman":  # defensive (node-style, just in case)
             self._add("PQC007", call, "DH")
             return
@@ -399,6 +433,21 @@ class _PythonAnalyzer:
         if method in ("encode", "sign", "decode"):
             self._check_jwt_algorithms(call, kwargs)
             # do not return: a call can both be jwt and have nested matches
+
+    def _cryptography_keygen(self, call, resolved: str, kwargs, positionals) -> None:
+        rule_id, algorithm = _CRYPTOGRAPHY_KEYGEN[resolved]
+        func = resolved.rsplit(".", 1)[-1]
+        if rule_id == "PQC001":
+            # generate_private_key(public_exponent, key_size)
+            bits = self._int_kwarg(kwargs, "key_size") or self._int_positional(positionals, 1)
+            self._add(rule_id, call, f"RSA-{bits or '?'}")
+        elif rule_id == "PQC004":
+            curve = self._curve_from_args(positionals, kwargs)
+            self._add(rule_id, call, f"ECDSA-{curve}" if curve else "ECDSA")
+        elif rule_id == "PQC008" and func == "generate_parameters":
+            self._add(rule_id, call, algorithm, category=CATEGORY_KEY_GENERATION)
+        else:
+            self._add(rule_id, call, algorithm)
 
     # ----- attribute detection ------------------------------------------ #
 
