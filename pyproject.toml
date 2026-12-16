@@ -48,8 +48,8 @@ dependencies = [
 dev = ["pytest>=7.0.0", "pytest-cov>=4.0.0", "jsonschema>=4.0.0"]
 
 [project.urls]
-Homepage = "https://github.com/pqc-scan/pqc-scan"
-Repository = "https://github.com/pqc-scan/pqc-scan"
+Homepage = "https://github.com/sachhg/pqc-scan"
+Repository = "https://github.com/sachhg/pqc-scan"
 
 [project.scripts]
 pqc-scan = "pqcscan.cli:app"

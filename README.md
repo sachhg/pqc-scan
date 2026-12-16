@@ -76,7 +76,7 @@ step you can run on every commit.
 Install editable from a clone of the source:
 
 ```bash
-git clone https://github.com/pqc-scan/pqc-scan.git
+git clone https://github.com/sachhg/pqc-scan.git
 cd pqc-scan
 pip install -e .
 ```
@@ -614,7 +614,7 @@ jobs:
           fetch-depth: 0                  # only needed for changed-only
 
       - name: Run pqc-scan
-        uses: ./                          # this repo's action; or pin: pqc-scan/pqc-scan@v1
+        uses: ./                          # this repo's action; or pin: sachhg/pqc-scan@v0.2.1
         with:
           path: .
           severity: medium                # report from medium up...

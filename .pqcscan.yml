@@ -1,5 +1,5 @@
 # .pqcscan.yml — root configuration for pqc-scan (used when scanning this repo).
-# Docs: https://github.com/pqc-scan/pqc-scan
+# Docs: https://github.com/sachhg/pqc-scan
 #
 # NOTE: we deliberately do NOT exclude tests/** here. The repo scans its own
 # fixtures in CI, so those files must remain in scope.

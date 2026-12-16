@@ -159,7 +159,7 @@ class RuleDef:
     category: str
     primitive: str  # CBOM primitive: pke | signature | hash | key-agree | block-cipher | protocol
     algorithm_family: str  # key into the migration-suggestion registry
-    help_uri: str = "https://github.com/pqc-scan/pqc-scan#rules"
+    help_uri: str = "https://github.com/sachhg/pqc-scan#rules"
 
 
 RULES: dict[str, RuleDef] = {

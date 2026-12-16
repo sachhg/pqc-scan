@@ -24,7 +24,7 @@ from pqcscan import __version__
 from pqcscan.scanner.base import RULES, Finding, all_rules, finding_sort_key
 from pqcscan.scanner.engine import ScanResult
 
-INFORMATION_URI = "https://github.com/pqc-scan/pqc-scan"
+INFORMATION_URI = "https://github.com/sachhg/pqc-scan"
 
 # SARIF level per finding severity.
 _LEVEL = {

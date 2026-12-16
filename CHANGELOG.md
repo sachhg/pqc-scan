@@ -4,6 +4,15 @@ All notable changes to `pqc-scan` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Project links pointed at `github.com/pqc-scan/pqc-scan`, which doesn't exist.
+  The package metadata, SARIF `informationUri`, rule `helpUri`, the `init` config
+  template and the docs now point at `github.com/sachhg/pqc-scan`, and the Action
+  example pins `sachhg/pqc-scan@v0.2.1`.
+
 ## [0.2.1] — 2026-09-11
 
 Bug fixes found by adversarially probing the 0.2.0 surface. All four were
